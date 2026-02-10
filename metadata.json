@@ -1,0 +1,7 @@
+{
+  "name": "Dra. Sammia Klann - Gestão Clínica",
+  "description": "Sistema profissional de registro de pacientes, sessões e controle financeiro para fonoaudiologia.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
