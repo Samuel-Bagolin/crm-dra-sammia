@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Patient, SessionRecord, FinancialRecord, PaymentStatus } from './types';
 import { Icons, COLORS } from './constants';
 import { calculateAge, formatCurrency, formatDate, getFromStorage, saveToStorage } from './utils';
@@ -33,12 +33,14 @@ const App: React.FC = () => {
   }, [patients, selectedPatientId]);
 
   const patientSessions = useMemo(() => {
+    if (!selectedPatientId) return [];
     return sessions
       .filter(s => s.patientId === selectedPatientId)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [sessions, selectedPatientId]);
 
   const patientFinancials = useMemo(() => {
+    if (!selectedPatientId) return [];
     return financials
       .filter(f => f.patientId === selectedPatientId)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -172,7 +174,7 @@ const App: React.FC = () => {
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Data de Nascimento *</label>
                 <input required type="date" value={formData.dob} onChange={e => setFormData({...formData, dob: e.target.value})} className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-brand-navy outline-none transition-all" />
-                {formData.dob && <span className="text-xs text-brand-gold mt-1 inline-block">Idade: {calculateAge(formData.dob)}</span>}
+                {formData.dob && <span className="text-xs text-brand-gold mt-1 inline-block font-bold">Idade: {calculateAge(formData.dob)}</span>}
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Valor da Sessão (R$) *</label>
@@ -298,11 +300,11 @@ const App: React.FC = () => {
     return (
       <div className="max-w-6xl mx-auto p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
         {/* Profile Header */}
-        <div className="flex flex-col md:flex-row items-center gap-6 mb-8 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-brand-gold/10 rounded-bl-full pointer-events-none"></div>
-          <div className="flex items-center gap-3">
-            <button onClick={() => setView('dashboard')} className="p-2 hover:bg-slate-100 rounded-full transition-colors text-brand-navy">
-              <Icons.Back />
+        <div className="flex flex-col md:flex-row items-center gap-6 mb-8 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden border-t-4 border-brand-gold">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-brand-gold/5 rounded-bl-full pointer-events-none"></div>
+          <div className="flex flex-col gap-3">
+            <button onClick={() => setView('dashboard')} className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-brand-navy hover:text-brand-gold font-bold transition-all rounded-xl text-sm shadow-sm">
+              <Icons.Back /> Voltar
             </button>
             <button onClick={() => setView('dashboard')} className="flex items-center gap-2 px-3 py-2 text-brand-navy hover:text-brand-gold font-bold transition-all text-sm">
               <Icons.Home /> Dashboard
@@ -321,8 +323,8 @@ const App: React.FC = () => {
           <div className="flex-grow text-center md:text-left">
             <h2 className="text-3xl font-bold text-brand-navy">{patient.name}</h2>
             <div className="flex flex-wrap justify-center md:justify-start gap-4 mt-2 text-slate-500 text-sm">
-              <span className="flex items-center gap-1"><Icons.Calendar /> {formatDate(patient.dob)} ({calculateAge(patient.dob)})</span>
-              <span className="flex items-center gap-1"><Icons.Dollar /> Sessão: {formatCurrency(patient.sessionValue)}</span>
+              <span className="flex items-center gap-1 font-semibold text-slate-700"><Icons.Calendar /> {formatDate(patient.dob)} ({calculateAge(patient.dob)})</span>
+              <span className="flex items-center gap-1 font-bold text-brand-gold"><Icons.Dollar /> Sessão: {formatCurrency(patient.sessionValue)}</span>
             </div>
           </div>
           <div className="flex gap-2">
@@ -336,53 +338,53 @@ const App: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar">
-          <button onClick={() => setActiveTab('info')} className={`px-6 py-3 font-semibold transition-all border-b-2 whitespace-nowrap ${activeTab === 'info' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>Informações Gerais</button>
-          <button onClick={() => setActiveTab('sessions')} className={`px-6 py-3 font-semibold transition-all border-b-2 whitespace-nowrap ${activeTab === 'sessions' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>Sessões e Evolução</button>
-          <button onClick={() => setActiveTab('financial')} className={`px-6 py-3 font-semibold transition-all border-b-2 whitespace-nowrap ${activeTab === 'financial' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>Módulo Financeiro</button>
+        <div className="flex gap-2 border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar bg-white/50 p-2 rounded-t-2xl">
+          <button onClick={() => setActiveTab('info')} className={`px-6 py-3 font-black transition-all border-b-4 whitespace-nowrap rounded-t-lg ${activeTab === 'info' ? 'border-brand-gold text-brand-gold bg-white' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>FICHA CADASTRAL</button>
+          <button onClick={() => setActiveTab('sessions')} className={`px-6 py-3 font-black transition-all border-b-4 whitespace-nowrap rounded-t-lg ${activeTab === 'sessions' ? 'border-brand-gold text-brand-gold bg-white' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>EVOLUÇÃO CLÍNICA</button>
+          <button onClick={() => setActiveTab('financial')} className={`px-6 py-3 font-black transition-all border-b-4 whitespace-nowrap rounded-t-lg ${activeTab === 'financial' ? 'border-brand-gold text-brand-gold bg-white' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>CONTROLE FINANCEIRO</button>
         </div>
 
         {/* Tab Content */}
         <div className="min-h-[400px]">
           {activeTab === 'info' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in duration-300">
-              <div className="glass-card p-6 rounded-3xl space-y-4">
+              <div className="glass-card p-6 rounded-3xl space-y-4 border-l-4 border-l-brand-gold">
                 <h3 className="text-lg font-bold text-brand-navy flex items-center gap-2"><Icons.User /> Dados Familiares</h3>
                 <div className="grid grid-cols-1 gap-4">
-                  <div>
-                    <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Mãe</span>
-                    <p className="text-slate-700 font-medium">{patient.motherName}</p>
-                    <p className="text-brand-gold text-sm">{patient.motherPhone}</p>
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <span className="text-[10px] text-slate-400 uppercase font-black tracking-widest">Mãe</span>
+                    <p className="text-slate-800 font-bold">{patient.motherName}</p>
+                    <p className="text-brand-navy text-sm font-medium">{patient.motherPhone}</p>
                   </div>
-                  <div>
-                    <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Pai</span>
-                    <p className="text-slate-700 font-medium">{patient.fatherName}</p>
-                    <p className="text-brand-gold text-sm">{patient.fatherPhone}</p>
+                  <div className="bg-slate-50 p-3 rounded-xl">
+                    <span className="text-[10px] text-slate-400 uppercase font-black tracking-widest">Pai</span>
+                    <p className="text-slate-800 font-bold">{patient.fatherName}</p>
+                    <p className="text-brand-navy text-sm font-medium">{patient.fatherPhone}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="glass-card p-6 rounded-3xl space-y-4">
+              <div className="glass-card p-6 rounded-3xl space-y-4 border-l-4 border-l-brand-navy">
                 <h3 className="text-lg font-bold text-brand-navy flex items-center gap-2"><Icons.FileText /> Dados Clínicos</h3>
                 <div className="space-y-4">
                   <div>
                     <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Diagnóstico</span>
-                    <p className="text-slate-700">{patient.diagnosis || 'Não informado'}</p>
+                    <p className="text-slate-700 font-medium">{patient.diagnosis || 'Não informado'}</p>
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Escola</span>
-                    <p className="text-slate-700">{patient.school || 'Não informada'}</p>
+                    <p className="text-slate-700 font-medium">{patient.school || 'Não informada'}</p>
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Endereço</span>
-                    <p className="text-slate-700">{patient.address || 'Não informado'}</p>
+                    <p className="text-slate-700 font-medium">{patient.address || 'Não informado'}</p>
                   </div>
                 </div>
               </div>
 
               <div className="glass-card p-6 rounded-3xl space-y-4 md:col-span-2">
                 <h3 className="text-lg font-bold text-brand-navy">Observações Gerais</h3>
-                <p className="text-slate-600 whitespace-pre-wrap leading-relaxed">{patient.notes || 'Nenhuma observação registrada.'}</p>
+                <p className="text-slate-600 whitespace-pre-wrap leading-relaxed italic">{patient.notes || 'Nenhuma observação registrada.'}</p>
               </div>
             </div>
           )}
@@ -391,44 +393,44 @@ const App: React.FC = () => {
             <div className="space-y-6 animate-in fade-in duration-300">
               {patientSessions.length === 0 ? (
                 <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200">
-                  <p className="text-slate-400 mb-4">Nenhuma sessão registrada ainda.</p>
-                  <button onClick={() => setShowSessionForm(true)} className="text-brand-gold font-bold hover:underline">Registrar Primeira Sessão</button>
+                  <p className="text-slate-400 mb-4 font-bold">Nenhuma sessão registrada ainda.</p>
+                  <button onClick={() => setShowSessionForm(true)} className="text-brand-gold font-black hover:underline underline-offset-4">REGISTRAR PRIMEIRA SESSÃO</button>
                 </div>
               ) : (
                 patientSessions.map((session) => (
-                  <div key={session.id} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4 group">
+                  <div key={session.id} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4 group border-l-8 border-l-brand-navy">
                     <div className="flex justify-between items-start border-b border-slate-50 pb-4">
                       <div>
                         <p className="text-xl font-bold text-brand-navy">{formatDate(session.date)}</p>
-                        <p className="text-sm text-slate-400">{session.time}</p>
+                        <p className="text-sm text-slate-400 font-bold">{session.time}</p>
                       </div>
                       <button 
                         onClick={() => exportSessionToDoc(patient, session)}
-                        className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-brand-navy hover:text-white rounded-xl text-slate-600 font-bold transition-all text-sm"
+                        className="flex items-center gap-2 px-4 py-2 bg-brand-gold text-white rounded-xl font-bold transition-all text-sm hover:bg-brand-gold/90 shadow-md shadow-brand-gold/20"
                       >
                         <Icons.Download /> Exportar Word
                       </button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                      <div>
-                        <span className="text-xs text-slate-400 uppercase font-bold">Descrição</span>
+                      <div className="bg-brand-navy/5 p-4 rounded-2xl">
+                        <span className="text-[10px] text-brand-navy uppercase font-black">Descrição</span>
                         <p className="text-slate-700 text-sm mt-1 whitespace-pre-wrap">{session.description}</p>
                       </div>
-                      <div>
-                        <span className="text-xs text-slate-400 uppercase font-bold">Evolução</span>
-                        <p className="text-brand-gold text-sm mt-1 font-medium italic">"{session.evolution}"</p>
+                      <div className="bg-brand-gold/5 p-4 rounded-2xl">
+                        <span className="text-[10px] text-brand-gold uppercase font-black">Evolução</span>
+                        <p className="text-brand-gold text-sm mt-1 font-bold italic">"{session.evolution}"</p>
                       </div>
                       <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl">
                         <div>
-                          <span className="text-xs text-rose-400 uppercase font-bold">Dificuldades</span>
+                          <span className="text-[10px] text-rose-500 uppercase font-black">Dificuldades</span>
                           <p className="text-slate-600 text-sm mt-1">{session.difficulties}</p>
                         </div>
                         <div>
-                          <span className="text-xs text-amber-500 uppercase font-bold">Orientações</span>
+                          <span className="text-[10px] text-amber-600 uppercase font-black">Orientações</span>
                           <p className="text-slate-600 text-sm mt-1">{session.orientations}</p>
                         </div>
                         <div>
-                          <span className="text-xs text-brand-navy uppercase font-bold">Próximos Passos</span>
+                          <span className="text-[10px] text-brand-navy uppercase font-black">Próximos Passos</span>
                           <p className="text-slate-600 text-sm mt-1">{session.nextSteps}</p>
                         </div>
                       </div>
@@ -443,39 +445,39 @@ const App: React.FC = () => {
             <div className="space-y-8 animate-in fade-in duration-300">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white p-6 rounded-3xl border-2 border-rose-100 shadow-sm text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Aberto/Pendente</p>
+                  <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Aberto / Pendente</p>
                   <p className="text-3xl font-black text-rose-500">{formatCurrency(financialStats.open)}</p>
                 </div>
                 <div className="bg-white p-6 rounded-3xl border-2 border-emerald-500/10 shadow-sm text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Pago</p>
+                  <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Total Recebido</p>
                   <p className="text-3xl font-black text-emerald-500">{formatCurrency(financialStats.paid)}</p>
                 </div>
                 <div className="bg-brand-navy p-6 rounded-3xl shadow-lg text-center text-white relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-12 h-12 bg-brand-gold/20 rounded-bl-full"></div>
-                  <p className="text-xs font-bold opacity-80 uppercase tracking-widest mb-1">Faturamento Geral</p>
+                  <p className="text-xs font-black opacity-80 uppercase tracking-widest mb-1">Expectativa Mensal</p>
                   <p className="text-3xl font-black text-brand-gold">{formatCurrency(financialStats.total)}</p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden overflow-x-auto no-scrollbar">
-                <table className="w-full text-left border-collapse min-w-[700px]">
+              <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden overflow-x-auto no-scrollbar border-t-4 border-t-brand-gold">
+                <table className="w-full text-left border-collapse min-w-[800px]">
                   <thead>
                     <tr className="bg-slate-50">
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase">Data</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase">Valor</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase text-center">Status</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase text-center">Comprovante</th>
-                      <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase text-right">Ações</th>
+                      <th className="px-6 py-4 text-xs font-black text-slate-400 uppercase">Data</th>
+                      <th className="px-6 py-4 text-xs font-black text-slate-400 uppercase">Valor</th>
+                      <th className="px-6 py-4 text-xs font-black text-slate-400 uppercase text-center">Status</th>
+                      <th className="px-6 py-4 text-xs font-black text-slate-400 uppercase text-center">Recibo / Comprovante</th>
+                      <th className="px-6 py-4 text-xs font-black text-slate-400 uppercase text-right">Controles</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {patientFinancials.map((entry) => (
                       <tr key={entry.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-6 py-4 font-semibold text-slate-700">{formatDate(entry.date)}</td>
-                        <td className="px-6 py-4 font-bold text-slate-800">{formatCurrency(entry.amount)}</td>
+                        <td className="px-6 py-4 font-bold text-slate-700">{formatDate(entry.date)}</td>
+                        <td className="px-6 py-4 font-black text-brand-navy">{formatCurrency(entry.amount)}</td>
                         <td className="px-6 py-4">
                           <div className="flex justify-center">
-                            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                            <span className={`px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
                               entry.status === 'PAGO' ? 'bg-emerald-100 text-emerald-600' : 
                               entry.status === 'PENDENTE' ? 'bg-amber-100 text-amber-600' : 'bg-rose-100 text-rose-600'
                             }`}>
@@ -486,16 +488,34 @@ const App: React.FC = () => {
                         <td className="px-6 py-4">
                           <div className="flex justify-center">
                             {entry.receiptImage ? (
-                               <button 
-                                onClick={() => setViewingReceipt(entry.receiptImage!)}
-                                className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 hover:ring-2 hover:ring-brand-gold transition-all"
-                               >
-                                 <img src={entry.receiptImage} className="w-full h-full object-cover" />
-                               </button>
+                               <div className="flex items-center gap-2">
+                                 <button 
+                                  onClick={() => setViewingReceipt(entry.receiptImage!)}
+                                  className="w-12 h-12 rounded-lg overflow-hidden border-2 border-brand-gold hover:scale-110 transition-all shadow-sm"
+                                 >
+                                   <img src={entry.receiptImage} className="w-full h-full object-cover" />
+                                 </button>
+                                 <div className="relative">
+                                    <button className="text-[10px] font-bold text-slate-400 hover:text-brand-navy">Alterar</button>
+                                    <input 
+                                      type="file" 
+                                      className="absolute inset-0 opacity-0 cursor-pointer" 
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                          const reader = new FileReader();
+                                          reader.onloadend = () => updateReceipt(entry.id, reader.result as string);
+                                          reader.readAsDataURL(file);
+                                        }
+                                      }}
+                                    />
+                                 </div>
+                               </div>
                             ) : (
                               <div className="relative group">
-                                <button className="p-2 text-slate-300 hover:text-brand-gold transition-colors">
+                                <button className="flex flex-col items-center gap-1 text-slate-300 hover:text-brand-gold transition-colors">
                                   <Icons.Image />
+                                  <span className="text-[9px] font-black uppercase tracking-tighter">Anexar</span>
                                 </button>
                                 <input 
                                   type="file" 
@@ -516,16 +536,16 @@ const App: React.FC = () => {
                         <td className="px-6 py-4 text-right">
                           <div className="flex justify-end gap-2">
                             {entry.status !== 'PAGO' && (
-                              <button onClick={() => toggleFinancialStatus(entry.id, 'PAGO')} className="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-lg transition-all" title="Marcar como Pago">
+                              <button onClick={() => toggleFinancialStatus(entry.id, 'PAGO')} className="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-lg transition-all shadow-sm" title="Marcar como Pago">
                                 <Icons.Check />
                               </button>
                             )}
                             {entry.status === 'EM ABERTO' && (
-                              <button onClick={() => toggleFinancialStatus(entry.id, 'PENDENTE')} className="p-2 bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-white rounded-lg transition-all" title="Marcar como Pendente">
+                              <button onClick={() => toggleFinancialStatus(entry.id, 'PENDENTE')} className="p-2 bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-white rounded-lg transition-all shadow-sm" title="Marcar como Pendente">
                                 <Icons.Dollar />
                               </button>
                             )}
-                            <button onClick={() => deleteFinancial(entry.id)} className="p-2 bg-rose-50 text-rose-400 hover:bg-rose-500 hover:text-white rounded-lg transition-all" title="Excluir Lançamento">
+                            <button onClick={() => deleteFinancial(entry.id)} className="p-2 bg-rose-50 text-rose-400 hover:bg-rose-500 hover:text-white rounded-lg transition-all shadow-sm" title="Excluir Lançamento">
                               <Icons.Trash />
                             </button>
                           </div>
@@ -535,7 +555,7 @@ const App: React.FC = () => {
                   </tbody>
                 </table>
                 {patientFinancials.length === 0 && (
-                  <div className="text-center py-12 text-slate-400">Nenhum lançamento financeiro para este paciente.</div>
+                  <div className="text-center py-12 text-slate-400 font-bold italic">Nenhum lançamento financeiro para este paciente.</div>
                 )}
               </div>
             </div>
@@ -549,10 +569,10 @@ const App: React.FC = () => {
   const Dashboard: React.FC = () => {
     return (
       <div className="max-w-6xl mx-auto p-4 md:p-6 animate-in fade-in duration-700">
-        <header className="flex flex-col md:flex-row justify-between items-center gap-6 mb-12 bg-white/50 backdrop-blur p-6 rounded-3xl border border-slate-200/50 shadow-xl border-t-4 border-t-brand-navy">
+        <header className="flex flex-col md:flex-row justify-between items-center gap-6 mb-12 bg-white p-6 rounded-3xl border border-slate-200/50 shadow-xl border-t-8 border-t-brand-navy">
           <div className="text-center md:text-left">
-            <h1 className="text-3xl font-black text-brand-navy tracking-tight">Dra. Sammia Klann</h1>
-            <p className="text-brand-gold font-bold tracking-wide uppercase text-xs">Fonoaudióloga | Gestão Clínica</p>
+            <h1 className="text-4xl font-black text-brand-navy tracking-tighter">Dra. Sammia Klann</h1>
+            <p className="text-brand-gold font-black tracking-[0.2em] uppercase text-[10px] mt-1">Fonoaudiologia Clínica Especializada</p>
           </div>
           <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
             <div className="relative group flex-grow">
@@ -561,15 +581,15 @@ const App: React.FC = () => {
               </div>
               <input 
                 type="text" 
-                placeholder="Buscar paciente pelo nome..." 
-                className="pl-10 pr-4 py-3 rounded-2xl bg-white border border-slate-200 outline-none w-full md:w-72 focus:ring-2 focus:ring-brand-navy/30 transition-all shadow-sm"
+                placeholder="Pesquisar por nome do paciente..." 
+                className="pl-10 pr-4 py-3 rounded-2xl bg-white border border-slate-200 outline-none w-full md:w-80 focus:ring-4 focus:ring-brand-gold/10 transition-all shadow-sm font-medium"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
             </div>
             <button 
               onClick={() => setView('patient_form')}
-              className="px-6 py-3 bg-brand-navy text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-slate-800 transition-all transform active:scale-95 shadow-lg shadow-brand-navy/20"
+              className="px-8 py-3 bg-brand-navy text-white rounded-2xl font-black uppercase text-xs tracking-widest flex items-center justify-center gap-2 hover:bg-slate-800 transition-all transform active:scale-95 shadow-xl shadow-brand-navy/30 border-b-4 border-b-black/20"
             >
               <Icons.Plus /> Novo Paciente
             </button>
@@ -577,27 +597,34 @@ const App: React.FC = () => {
         </header>
 
         {patients.length === 0 ? (
-          <div className="text-center py-24 bg-white/80 rounded-3xl border-2 border-dashed border-slate-200">
-            <div className="mb-4 inline-block p-4 bg-slate-50 rounded-full text-slate-400">
+          <div className="text-center py-24 bg-white/80 rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center">
+            <div className="mb-6 inline-block p-6 bg-slate-50 rounded-full text-brand-gold ring-8 ring-slate-50">
               <Icons.User />
             </div>
-            <h2 className="text-xl font-bold text-slate-700">Seu consultório está vazio</h2>
-            <p className="text-slate-400 mt-2">Clique em 'Novo Paciente' para começar seus registros.</p>
+            <h2 className="text-2xl font-black text-slate-800 tracking-tight">Sua Clínica está pronta!</h2>
+            <p className="text-slate-500 mt-2 font-medium">Cadastre seu primeiro paciente para gerenciar sessões e financeiro.</p>
+            <button 
+              onClick={() => setView('patient_form')}
+              className="mt-8 text-brand-gold font-black hover:underline underline-offset-8 decoration-2"
+            >
+              COMEÇAR AGORA
+            </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredPatients.map(patient => (
               <div 
                 key={patient.id} 
-                className="glass-card p-6 rounded-3xl border border-slate-100 hover:border-brand-gold hover:shadow-2xl transition-all duration-300 group cursor-pointer flex flex-col items-center text-center relative overflow-hidden"
+                className="glass-card p-6 rounded-[2rem] border border-slate-100 hover:border-brand-gold hover:shadow-2xl transition-all duration-500 group cursor-pointer flex flex-col items-center text-center relative overflow-hidden bg-white"
                 onClick={() => {
                   setSelectedPatientId(patient.id);
                   setView('patient_detail');
                   setActiveTab('info');
                 }}
               >
-                <div className="absolute top-0 right-0 w-16 h-16 bg-brand-navy/5 rounded-bl-full group-hover:bg-brand-gold/10 transition-colors"></div>
-                <div className="w-24 h-24 bg-slate-100 rounded-2xl mb-4 overflow-hidden shadow-inner ring-4 ring-transparent group-hover:ring-brand-gold/10 transition-all">
+                <div className="absolute top-0 right-0 w-20 h-20 bg-brand-navy/5 rounded-bl-full group-hover:bg-brand-gold/20 transition-all duration-500"></div>
+                
+                <div className="w-28 h-28 bg-slate-50 rounded-3xl mb-4 overflow-hidden shadow-inner ring-4 ring-slate-50 group-hover:ring-brand-gold/30 transition-all duration-500">
                   {patient.photo ? (
                     <img src={patient.photo} className="w-full h-full object-cover" />
                   ) : (
@@ -606,17 +633,22 @@ const App: React.FC = () => {
                     </div>
                   )}
                 </div>
-                <h3 className="text-xl font-bold text-brand-navy group-hover:text-brand-gold transition-colors">{patient.name}</h3>
-                <p className="text-slate-500 text-sm mt-1 mb-6 flex items-center gap-1 font-medium">
+
+                <h3 className="text-2xl font-black text-brand-navy group-hover:text-brand-gold transition-colors duration-500 tracking-tight">{patient.name}</h3>
+                <p className="text-slate-500 text-xs mt-1 mb-6 flex items-center gap-2 font-black tracking-widest uppercase">
                   <Icons.Calendar /> {calculateAge(patient.dob)}
                 </p>
                 
-                <div className="w-full pt-4 border-t border-slate-50 flex flex-col gap-2">
-                   <button className="w-full py-3 bg-slate-100 hover:bg-brand-navy hover:text-white rounded-xl text-brand-navy hover:text-white font-bold transition-all transform active:scale-95">
-                    Abrir Prontuário
+                <div className="w-full pt-6 border-t border-slate-100 flex flex-col gap-3">
+                   <button className="w-full py-4 bg-slate-50 group-hover:bg-brand-navy group-hover:text-white rounded-2xl text-brand-navy font-black uppercase text-[10px] tracking-widest transition-all transform active:scale-95 shadow-sm border border-slate-100 group-hover:border-transparent">
+                    ACESSAR PRONTUÁRIO
                   </button>
-                  {patient.diagnosis && (
-                    <span className="text-[10px] text-brand-gold uppercase font-black truncate tracking-tighter">Diagnóstico: {patient.diagnosis}</span>
+                  {patient.diagnosis ? (
+                    <span className="text-[10px] text-brand-gold font-black uppercase tracking-tighter truncate px-2 py-1 bg-brand-gold/5 rounded-lg border border-brand-gold/10">
+                      Diag: {patient.diagnosis}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-slate-300 font-black uppercase tracking-widest">Sem Diagnóstico Definido</span>
                   )}
                 </div>
               </div>
@@ -628,19 +660,25 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f8fafb] selection:bg-brand-gold selection:text-white">
       {view === 'dashboard' && <Dashboard />}
       {view === 'patient_form' && <PatientForm />}
       {view === 'patient_detail' && selectedPatient && <PatientDetails patient={selectedPatient} />}
       
       {/* Receipt Viewer Modal */}
       {viewingReceipt && (
-        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur z-[60] flex items-center justify-center p-4" onClick={() => setViewingReceipt(null)}>
-          <div className="max-w-4xl max-h-[90vh] relative bg-white p-2 rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
-             <button onClick={() => setViewingReceipt(null)} className="absolute -top-12 right-0 text-white font-bold flex items-center gap-2 hover:text-brand-gold transition-colors">
-               Fechar [X]
+        <div className="fixed inset-0 bg-brand-navy/95 backdrop-blur-md z-[100] flex items-center justify-center p-4 md:p-10" onClick={() => setViewingReceipt(null)}>
+          <div className="max-w-5xl w-full h-full flex flex-col items-center justify-center relative" onClick={e => e.stopPropagation()}>
+             <button 
+              onClick={() => setViewingReceipt(null)} 
+              className="absolute top-0 right-0 text-white font-black flex items-center gap-2 hover:text-brand-gold transition-all bg-white/10 px-6 py-3 rounded-2xl hover:bg-white/20"
+             >
+               FECHAR VISUALIZAÇÃO [X]
              </button>
-             <img src={viewingReceipt} className="max-w-full max-h-[85vh] object-contain rounded-xl" />
+             <div className="bg-white p-2 rounded-3xl shadow-2xl mt-12 max-h-[85vh] overflow-hidden">
+                <img src={viewingReceipt} className="max-w-full max-h-full object-contain rounded-2xl" />
+             </div>
+             <p className="text-white/60 mt-4 font-bold text-sm">Comprovante de Pagamento - Dra. Sammia Klann</p>
           </div>
         </div>
       )}
