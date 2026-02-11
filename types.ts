@@ -1,5 +1,6 @@
 
 export type PaymentStatus = 'EM ABERTO' | 'PAGO' | 'PENDENTE';
+export type EvolutionLevel = 'Excelente' | 'Bom' | 'Regular' | 'Atenção';
 
 export interface Patient {
   id: string;
@@ -25,6 +26,7 @@ export interface SessionRecord {
   time: string;
   description: string;
   evolution: string;
+  evolutionStatus: EvolutionLevel;
   difficulties: string;
   orientations: string;
   nextSteps: string;
@@ -37,7 +39,7 @@ export interface FinancialRecord {
   date: string;
   amount: number;
   status: PaymentStatus;
-  receiptImage?: string; // New field for payment voucher/receipt
+  receiptImage?: string;
 }
 
 export interface AppState {
