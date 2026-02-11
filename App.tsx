@@ -4,6 +4,8 @@ import { Patient, SessionRecord, FinancialRecord, PaymentStatus } from './types'
 import { Icons, COLORS } from './constants';
 import { calculateAge, formatCurrency, formatDate, getFromStorage, saveToStorage } from './utils';
 import { exportSessionToDoc } from './services/docGenerator';
+import { db } from './firebase';
+import { ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const App: React.FC = () => {
   // --- State ---
@@ -12,18 +14,49 @@ const App: React.FC = () => {
   const [financials, setFinancials] = useState<FinancialRecord[]>(() => getFromStorage('financials', []));
   
   const [searchTerm, setSearchTerm] = useState('');
-  const [view, setView] = useState<'dashboard' | 'patient_form' | 'patient_detail'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'patient_form' | 'patient_edit' | 'patient_detail'>('dashboard');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'sessions' | 'financial'>('info');
   const [showSessionForm, setShowSessionForm] = useState(false);
   const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // --- Persistence ---
-  useEffect(() => saveToStorage('patients', patients), [patients]);
-  useEffect(() => saveToStorage('sessions', sessions), [sessions]);
-  useEffect(() => saveToStorage('financials', financials), [financials]);
+  // --- Firebase Synchronization ---
+  useEffect(() => {
+    const patientsRef = ref(db, 'patients');
+    const sessionsRef = ref(db, 'sessions');
+    const financialsRef = ref(db, 'financials');
 
-  // --- Handlers ---
+    const unsubPatients = onValue(patientsRef, (snapshot) => {
+      const data = snapshot.val();
+      const list = data ? Object.values(data) as Patient[] : [];
+      setPatients(list);
+      saveToStorage('patients', list);
+      setIsLoading(false);
+    });
+
+    const unsubSessions = onValue(sessionsRef, (snapshot) => {
+      const data = snapshot.val();
+      const list = data ? Object.values(data) as SessionRecord[] : [];
+      setSessions(list);
+      saveToStorage('sessions', list);
+    });
+
+    const unsubFinancials = onValue(financialsRef, (snapshot) => {
+      const data = snapshot.val();
+      const list = data ? Object.values(data) as FinancialRecord[] : [];
+      setFinancials(list);
+      saveToStorage('financials', list);
+    });
+
+    return () => {
+      unsubPatients();
+      unsubSessions();
+      unsubFinancials();
+    };
+  }, []);
+
+  // --- Handlers (Writing to Firebase) ---
   const filteredPatients = useMemo(() => {
     return patients.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [patients, searchTerm]);
@@ -55,54 +88,79 @@ const App: React.FC = () => {
     };
   }, [financials, selectedPatientId]);
 
-  const handleAddPatient = (patient: Patient) => {
-    setPatients(prev => [...prev, patient]);
+  const handleAddPatient = async (patient: Patient) => {
+    await set(ref(db, `patients/${patient.id}`), patient);
     setView('dashboard');
   };
 
-  const handleDeletePatient = (id: string) => {
+  const handleUpdatePatient = async (updatedPatient: Patient) => {
+    await set(ref(db, `patients/${updatedPatient.id}`), updatedPatient);
+    setView('patient_detail');
+  };
+
+  const handleDeletePatient = async (id: string) => {
     if (confirm('Tem certeza que deseja excluir este paciente e todo o seu histórico?')) {
-      setPatients(prev => prev.filter(p => p.id !== id));
-      setSessions(prev => prev.filter(s => s.patientId !== id));
-      setFinancials(prev => prev.filter(f => f.patientId !== id));
+      // Deletar paciente
+      await remove(ref(db, `patients/${id}`));
+      
+      // Deletar sessões vinculadas
+      const patientSessionsIds = sessions.filter(s => s.patientId === id).map(s => s.id);
+      for (const sId of patientSessionsIds) {
+        await remove(ref(db, `sessions/${sId}`));
+      }
+
+      // Deletar financeiros vinculados
+      const patientFinancialIds = financials.filter(f => f.patientId === id).map(f => f.id);
+      for (const fId of patientFinancialIds) {
+        await remove(ref(db, `financials/${fId}`));
+      }
+
       setView('dashboard');
     }
   };
 
-  const handleAddSession = (session: SessionRecord) => {
-    setSessions(prev => [...prev, session]);
+  const handleAddSession = async (session: SessionRecord) => {
+    await set(ref(db, `sessions/${session.id}`), session);
     
     // Auto Financial Entry
+    const newFinancialId = crypto.randomUUID();
     const newFinancial: FinancialRecord = {
-      id: crypto.randomUUID(),
+      id: newFinancialId,
       patientId: session.patientId,
       sessionId: session.id,
       date: session.date,
       amount: selectedPatient?.sessionValue || 0,
       status: 'EM ABERTO'
     };
-    setFinancials(prev => [...prev, newFinancial]);
+    await set(ref(db, `financials/${newFinancialId}`), newFinancial);
     setShowSessionForm(false);
   };
 
-  const toggleFinancialStatus = (id: string, nextStatus: PaymentStatus) => {
-    setFinancials(prev => prev.map(f => f.id === id ? { ...f, status: nextStatus } : f));
-  };
-
-  const deleteFinancial = (id: string) => {
-    if (confirm('Excluir lançamento financeiro?')) {
-      setFinancials(prev => prev.filter(f => f.id !== id));
+  const toggleFinancialStatus = async (id: string, nextStatus: PaymentStatus) => {
+    const entry = financials.find(f => f.id === id);
+    if (entry) {
+      await set(ref(db, `financials/${id}`), { ...entry, status: nextStatus });
     }
   };
 
-  const updateReceipt = (id: string, image: string) => {
-    setFinancials(prev => prev.map(f => f.id === id ? { ...f, receiptImage: image } : f));
+  const deleteFinancial = async (id: string) => {
+    if (confirm('Excluir lançamento financeiro?')) {
+      await remove(ref(db, `financials/${id}`));
+    }
+  };
+
+  const updateReceipt = async (id: string, image: string) => {
+    const entry = financials.find(f => f.id === id);
+    if (entry) {
+      await set(ref(db, `financials/${id}`), { ...entry, receiptImage: image });
+    }
   };
 
   // --- Components ---
 
-  const PatientForm: React.FC = () => {
-    const [formData, setFormData] = useState<Partial<Patient>>({
+  const PatientForm: React.FC<{ initialData?: Patient }> = ({ initialData }) => {
+    const isEditing = !!initialData;
+    const [formData, setFormData] = useState<Partial<Patient>>(initialData || {
       id: crypto.randomUUID(),
       name: '',
       dob: '',
@@ -118,7 +176,7 @@ const App: React.FC = () => {
       createdAt: new Date().toISOString()
     });
 
-    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(initialData?.photo || null);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -134,13 +192,13 @@ const App: React.FC = () => {
     };
 
     return (
-      <div className="max-w-4xl mx-auto p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="max-w-4xl mx-auto p-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
-            <button onClick={() => setView('dashboard')} className="p-2 hover:bg-slate-200 rounded-full transition-colors text-brand-navy">
+            <button onClick={() => setView(isEditing ? 'patient_detail' : 'dashboard')} className="p-2 hover:bg-slate-200 rounded-full transition-colors text-brand-navy">
               <Icons.Back />
             </button>
-            <h2 className="text-2xl font-bold text-slate-800">Novo Paciente</h2>
+            <h2 className="text-2xl font-bold text-slate-800">{isEditing ? 'Editar Paciente' : 'Novo Paciente'}</h2>
           </div>
           <button onClick={() => setView('dashboard')} className="flex items-center gap-2 px-4 py-2 text-brand-navy hover:text-brand-gold font-bold transition-all">
             <Icons.Home /> Início
@@ -149,7 +207,11 @@ const App: React.FC = () => {
 
         <form className="glass-card p-8 rounded-3xl shadow-xl space-y-6" onSubmit={(e) => {
           e.preventDefault();
-          handleAddPatient(formData as Patient);
+          if (isEditing) {
+            handleUpdatePatient(formData as Patient);
+          } else {
+            handleAddPatient(formData as Patient);
+          }
         }}>
           <div className="flex flex-col md:flex-row gap-8">
             <div className="flex-shrink-0 flex flex-col items-center gap-4">
@@ -219,8 +281,10 @@ const App: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-3 pt-4">
-            <button type="button" onClick={() => setView('dashboard')} className="px-6 py-3 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition-all">Cancelar</button>
-            <button type="submit" className="px-8 py-3 rounded-xl bg-brand-navy text-white font-semibold shadow-lg hover:bg-slate-800 transform transition-all active:scale-95">Salvar Paciente</button>
+            <button type="button" onClick={() => setView(isEditing ? 'patient_detail' : 'dashboard')} className="px-6 py-3 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition-all">Cancelar</button>
+            <button type="submit" className="px-8 py-3 rounded-xl bg-brand-navy text-white font-semibold shadow-lg hover:bg-slate-800 transform transition-all active:scale-95">
+              {isEditing ? 'Salvar Alterações' : 'Salvar Paciente'}
+            </button>
           </div>
         </form>
       </div>
@@ -331,9 +395,14 @@ const App: React.FC = () => {
             <button onClick={() => setShowSessionForm(true)} className="px-6 py-3 bg-brand-navy text-white rounded-xl font-bold flex items-center gap-2 hover:shadow-lg transition-all active:scale-95 shadow-brand-navy/20">
               <Icons.Plus /> Nova Sessão
             </button>
-            <button onClick={() => handleDeletePatient(patient.id)} className="p-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors" title="Excluir Paciente">
-              <Icons.Trash />
-            </button>
+            <div className="flex flex-col gap-2">
+              <button onClick={() => setView('patient_edit')} className="p-3 text-brand-gold hover:bg-brand-gold/10 rounded-xl transition-colors bg-brand-gold/5" title="Editar Paciente">
+                <Icons.Edit />
+              </button>
+              <button onClick={() => handleDeletePatient(patient.id)} className="p-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors" title="Excluir Paciente">
+                <Icons.Trash />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -568,7 +637,7 @@ const App: React.FC = () => {
 
   const Dashboard: React.FC = () => {
     return (
-      <div className="max-w-6xl mx-auto p-4 md:p-6 animate-in fade-in duration-700">
+      <div className="max-w-6xl mx-auto p-4 md:p-6 animate-in fade-in duration-700 pb-20">
         <header className="flex flex-col md:flex-row justify-between items-center gap-6 mb-12 bg-white p-6 rounded-3xl border border-slate-200/50 shadow-xl border-t-8 border-t-brand-navy">
           <div className="text-center md:text-left">
             <h1 className="text-4xl font-black text-brand-navy tracking-tighter">Dra. Sammia Klann</h1>
@@ -596,7 +665,11 @@ const App: React.FC = () => {
           </div>
         </header>
 
-        {patients.length === 0 ? (
+        {isLoading ? (
+          <div className="text-center py-24 text-brand-navy font-bold animate-pulse">
+            Carregando dados da clínica...
+          </div>
+        ) : patients.length === 0 ? (
           <div className="text-center py-24 bg-white/80 rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center">
             <div className="mb-6 inline-block p-6 bg-slate-50 rounded-full text-brand-gold ring-8 ring-slate-50">
               <Icons.User />
@@ -663,6 +736,7 @@ const App: React.FC = () => {
     <div className="min-h-screen bg-[#f8fafb] selection:bg-brand-gold selection:text-white">
       {view === 'dashboard' && <Dashboard />}
       {view === 'patient_form' && <PatientForm />}
+      {view === 'patient_edit' && selectedPatient && <PatientForm initialData={selectedPatient} />}
       {view === 'patient_detail' && selectedPatient && <PatientDetails patient={selectedPatient} />}
       
       {/* Receipt Viewer Modal */}
